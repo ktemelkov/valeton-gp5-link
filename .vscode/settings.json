@@ -1,8 +1,9 @@
 {
     "cmake.sourceDirectory": "${workspaceFolder}",
+    "platformio-ide.autoRebuildAutocompleteIndex": false,
     "C_Cpp.default.compileCommands": "${workspaceFolder}/.pio/build/supermini/compile_commands.json",
     "C_Cpp.default.includePath": [
-        "${env:USERPROFILE}/.platformio/packages/framework-zephyr/include",
+        "${userHome}/.platformio/packages/framework-zephyr/include",
         "${workspaceFolder}/.pio/build/supermini/zephyr/include/generated",
         "${workspaceFolder}/.pio/build/supermini/zephyr/include/generated/zephyr"
     ]

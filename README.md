@@ -45,6 +45,11 @@ to generate `.pio/build/supermini/compile_commands.json`. The workspace settings
 use that database for Zephyr's compiler flags and generated configuration.
 Rebuild after changing the firmware configuration; reload VS Code if IntelliSense
 does not refresh.
+The shared VS Code settings assume PlatformIO's default `~/.platformio` core
+directory. Set the paths locally if using a custom core directory. Automatic
+PlatformIO IntelliSense-index rebuilding is disabled because it regenerates
+machine-specific VS Code files; manually rebuilding the index can overwrite
+the shared configurations.
 
 The converter's `--convert` option only writes the output file, not a device.
 The checked build's HEX and every UF2 block fall inside the application
