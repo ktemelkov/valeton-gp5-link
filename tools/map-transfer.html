@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GP-5 map transfer</title>
+</head>
+<body>
+  <h1>GP-5 map transfer</h1>
+  <p>Read and save a 128-byte map from the original controller, then connect
+    to the replacement and restore it. Confirm the selected device carefully:
+    both advertise as GP5 Proxy.</p>
+  <p>Requires Web Bluetooth in a supported browser and a secure context such as
+    localhost. No map data is sent to a server.</p>
+  <button id="connect">Connect</button>
+  <button id="disconnect" disabled>Disconnect</button>
+  <button id="export" disabled>Read and download map</button>
+  <button id="diagnostics" disabled>Read pedal diagnostics</button>
+  <p><label>Map file: <input id="file" type="file" accept=".bin,application/octet-stream"></label>
+    <button id="import" disabled>Write map</button></p>
+  <pre id="status" role="status">Not connected.</pre>
+  <script>
+    'use strict';
+    const SERVICE = '9c7b1000-6e4d-4f42-9a31-2d5e8b0c7f60';
+    const CHARACTERISTIC = '9c7b1001-6e4d-4f42-9a31-2d5e8b0c7f60';
+    const DIAGNOSTIC = '9c7b1002-6e4d-4f42-9a31-2d5e8b0c7f60';
+    const connect = document.getElementById('connect');
+    const disconnect = document.getElementById('disconnect');
+    const exportButton = document.getElementById('export');
+    const importButton = document.getElementById('import');
+    const diagnosticsButton = document.getElementById('diagnostics');
+    const file = document.getElementById('file');
+    const status = document.getElementById('status');
+    let device, service, characteristic, pending, busy = false, token = 0;
+
+    function show(message) { status.textContent = message; }
+    function controls() {
+      const online = Boolean(device && device.gatt.connected && characteristic);
+      connect.disabled = busy || online;
+      disconnect.disabled = busy || !online;
+      exportButton.disabled = busy || !online;
+      diagnosticsButton.disabled = busy || !online;
+      importButton.disabled = busy || !online || file.files.length === 0;
+      file.disabled = busy;
+    }
+    function failPending(message) {
+      if (pending) {
+        clearTimeout(pending.timer);
+        pending.reject(new Error(message));
+        pending = null;
+      }
+    }
+    function disconnected() {
+      failPending('Disconnected while waiting for a response.');
+      characteristic = null;
+      service = null;
+      show('Disconnected.');
+      controls();
+    }
+    function onResponse(event) {
+      const value = event.target.value;
+      const data = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+      if (!pending || data.length < 3 || data[1] !== pending.command ||
+          data[2] !== pending.token) return;
+      const request = pending;
+      pending = null;
+      clearTimeout(request.timer);
+      if (data.length < 4 || data[0] !== 1) {
+        request.reject(new Error('Invalid protocol response.'));
+      } else if (data[3] !== 0) {
+        request.reject(new Error('Controller rejected the request, status ' + data[3] + '.'));
+      } else {
+        request.resolve(new Uint8Array(data));
+      }
+    }
+    async function request(command, payload = new Uint8Array()) {
+      token = (token + 1) & 255;
+      const data = new Uint8Array(3 + payload.length);
+      data.set([1, command, token]);
+      data.set(payload, 3);
+      const response = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => failPending('Response timed out; check MTU and subscription.'), 5000);
+        pending = {command, token, resolve, reject, timer};
+      });
+      const write = characteristic.writeValueWithResponse(data).catch(error => {
+        failPending('Write failed: ' + error.message);
+      });
+      const [result] = await Promise.all([response, write]);
+      return result;
+    }
+    async function run(action) {
+      busy = true;
+      controls();
+      try { await action(); }
+      catch (error) { show('Error: ' + error.message); }
+      finally { busy = false; controls(); }
+    }
+    async function readMap() {
+      const response = await request(1);
+      if (response.length !== 132) throw new Error('Unexpected map response length.');
+      return response.slice(4);
+    }
+    connect.onclick = () => run(async () => {
+      if (!window.isSecureContext || !navigator.bluetooth) {
+        throw new Error('Web Bluetooth is unavailable; open this page on localhost in a supported browser.');
+      }
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{name: 'GP5 Proxy'}], optionalServices: [SERVICE]
+      });
+      device.addEventListener('gattserverdisconnected', disconnected);
+      try {
+        const server = await device.gatt.connect();
+        service = await server.getPrimaryService(SERVICE);
+        characteristic = await service.getCharacteristic(CHARACTERISTIC);
+        characteristic.addEventListener('characteristicvaluechanged', onResponse);
+        await characteristic.startNotifications();
+        show('Connected. Read the map to verify the connection and MTU.');
+      } catch (error) {
+        if (device.gatt.connected) device.gatt.disconnect();
+        characteristic = null;
+        throw error;
+      }
+    });
+    disconnect.onclick = () => { if (device?.gatt.connected) device.gatt.disconnect(); };
+    diagnosticsButton.onclick = () => run(async () => {
+      const diagnostic = await service.getCharacteristic(DIAGNOSTIC);
+      const value = await diagnostic.readValue();
+      show(new TextDecoder().decode(value));
+    });
+    file.onchange = controls;
+    exportButton.onclick = () => run(async () => {
+      const map = await readMap();
+      const url = URL.createObjectURL(new Blob([map], {type: 'application/octet-stream'}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'gp5-preset-map.bin';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      show('Read 128 bytes. Save the downloaded file as your backup.');
+    });
+    importButton.onclick = () => run(async () => {
+      const map = new Uint8Array(await file.files[0].arrayBuffer());
+      if (map.length !== 128) throw new Error('Map file must be exactly 128 bytes.');
+      if (map.some(entry => (entry & 128) && (entry & 127) >= 100)) {
+        throw new Error('Map contains an invalid preset number.');
+      }
+      if (!window.confirm('Replace the connected controller’s saved map? Back it up first.')) {
+        show('Write cancelled.');
+        return;
+      }
+      const response = await request(4, map);
+      if (response.length !== 4) throw new Error('Unexpected write response length.');
+      const actual = await readMap();
+      if (!map.every((byte, index) => byte === actual[index])) {
+        throw new Error('Read-back mismatch; do not assume the map was saved correctly.');
+      }
+      show('Map written and verified by reading all 128 bytes back.');
+    });
+  </script>
+</body>
+</html>

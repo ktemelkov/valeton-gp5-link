@@ -1,0 +1,26 @@
+/ {
+    gp5_inputs {
+        compatible = "gpio-keys";
+        gp5_top: top {
+            gpios = <&gpio0 2 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+        };
+        gp5_bottom: bottom {
+            gpios = <&gpio0 3 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+        };
+    };
+};
+
+&gpio0 {
+    sense-edge-mask = <0x0000000c>;
+};
+
+&led0 {
+    gpios = <&gpio0 26 GPIO_ACTIVE_LOW>;
+};
+
+&uart0 { status = "disabled"; };
+&i2c0 { status = "disabled"; };
+&i2c1 { status = "disabled"; };
+&pwm0 { status = "disabled"; };
+&spi2 { status = "disabled"; };
+&usbd { status = "disabled"; };

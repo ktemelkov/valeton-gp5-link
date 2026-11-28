@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.pio/
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.github/workflows/validate-framework.yml
