@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Valeton GP5 Link Preset Manager",
+  "short_name": "GP5 Link",
+  "description": "Manage GP5 Link preset groups over BLE MIDI.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101813",
+  "theme_color": "#18231e",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
