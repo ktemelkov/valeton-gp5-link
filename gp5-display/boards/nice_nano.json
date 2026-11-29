@@ -1,0 +1,19 @@
+{
+  "name": "Nice!Nano nRF52840 (S140 v6 UF2 layout)",
+  "vendor": "Generic",
+  "url": "https://docs.zephyrproject.org/latest/boards/others/promicro_nrf52840/doc/index.html",
+  "frameworks": ["zephyr"],
+  "build": {
+    "cpu": "cortex-m4",
+    "mcu": "nrf52840",
+    "f_cpu": "64000000L",
+    "zephyr": {
+      "variant": "promicro_nrf52840/nrf52840/uf2"
+    }
+  },
+  "upload": {
+    "maximum_ram_size": 262144,
+    "maximum_size": 1048576,
+    "protocol": "custom"
+  }
+}

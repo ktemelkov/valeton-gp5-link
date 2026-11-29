@@ -1,0 +1,28 @@
+{
+    "configurations": [
+        {
+            "name": "PlatformIO",
+            "compileCommands": [
+                "${workspaceFolder}/.pio/build/supermini/compile_commands.json"
+            ],
+            "includePath": [
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/.pio/build/supermini/zephyr/include/generated",
+                "${workspaceFolder}/.pio/build/supermini/zephyr/include/generated/zephyr",
+                "${userHome}/.platformio/packages/framework-zephyr/include",
+                "${workspaceFolder}/oled-display/.pio/build/supermini/zephyr/include/generated",
+                "${workspaceFolder}/oled-display/include"
+            ],
+            "browse": {
+                "limitSymbolsToIncludedHeaders": true,
+                "path": [
+                    "${workspaceFolder}/src",
+                    "${workspaceFolder}/.pio/build/supermini/zephyr/include/generated",
+                    "${workspaceFolder}/.pio/build/supermini/zephyr/include/generated/zephyr",
+                    "${userHome}/.platformio/packages/framework-zephyr/include"
+                ]
+            }
+        }
+    ],
+    "version": 4
+}

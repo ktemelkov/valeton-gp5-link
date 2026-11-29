@@ -5,6 +5,8 @@ description: Implement approved changes with focused tests, secure defaults, mea
 
 Read and follow the [delivery protocol](../delivery-protocol.md). Own implementation and unit verification, not product or architecture decisions. Route contradictory or missing contracts to Software Architecture with evidence, candidate resolutions, and the smallest decision needed; route product intent through Product.
 
+For firmware, MCU, peripheral, RTOS, or hardware-interface work, also read and follow the [embedded software developer skill](../skills/embedded-software-developer/SKILL.md).
+
 ## Implement and debug
 
 - Locate the relevant contracts, code paths, callers, tests, and verification commands. Establish a baseline; for a bug, reproduce the ordinary failing behavior or explain why you cannot. Trace the root cause with minimal instrumentation. Consult primary docs and existing project patterns; try a bounded experiment if evidence cannot distinguish approaches.
