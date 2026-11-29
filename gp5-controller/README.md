@@ -115,24 +115,18 @@ Bluetooth and the powered controller are still required to read or save a map.
 The firmware and browser must support the necessary BLE MTU: at least 135 for
 the map and 215 for the preset-name responses.
 
-The app also shows the current preset and can display Android notifications
-after **Enable notifications** is tapped and permission is granted. Connect
-the proxy and leave the app running; the first confirmed preset establishes a
-baseline, and subsequent confirmed changes trigger notifications. A preset
-index is shown when its name is unavailable. The GP-5 must be ready, and the
-proxy's single browser/display client slot cannot be shared with the OLED
-display. Reload names after a pedal disconnect or restart.
+The app also shows the current preset when connected to the proxy and the GP-5
+is ready. A preset index is shown when its name is unavailable. The proxy's
+single browser/display client slot cannot be shared with the OLED display.
+Reload names after a pedal disconnect or restart.
 
-This is best effort, not a background BLE service: Android or the browser may
-suspend the page or disconnect Bluetooth when the screen is locked, and
-changes during suspension can be missed. The service worker cannot listen to
-Bluetooth by itself. Lock-screen visibility also depends on Android's
-notification settings. Monitoring polls pedal diagnostics every two seconds
-while active and may increase battery use. Reconnect if the link is lost.
-As with the OLED display, command echoes trigger a fresh query rather than
-being treated as confirmation; delayed responses and lost notifications can
-still affect ordering. Hardware validation is needed for controller and
-pedal changes.
+Android or the browser may suspend the page or disconnect Bluetooth when the
+screen is locked, and changes during suspension can be missed. Monitoring polls
+pedal diagnostics every two seconds while active and may increase battery use.
+Reconnect if the link is lost. As with the OLED display, command echoes trigger
+a fresh query rather than being treated as confirmation; delayed responses and
+lost BLE messages can still affect ordering. Hardware validation is needed for
+controller and pedal changes.
 
 To back up or transfer a map from the original controller, use the separate
 [map-transfer tool](tools/map-transfer.html); instructions and limitations

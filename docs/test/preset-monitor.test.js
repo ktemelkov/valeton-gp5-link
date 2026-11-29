@@ -42,7 +42,7 @@ test('monitors confirmed changes, queries echoes and clears state offline', asyn
     readDiagnostic: async () => report,
     sendQuery: async bytes => { writes.push(bytes); },
     canOperate: () => true,
-    onPreset: (index, changed) => presets.push({ index, changed }),
+    onPreset: index => presets.push(index),
     onStatus: text => statuses.push(text),
     onUnavailable: () => unavailable++
   });
@@ -54,7 +54,7 @@ test('monitors confirmed changes, queries echoes and clears state offline', asyn
   monitor.receive(queryResponse);
   monitor.receive(queryResponse);
   monitor.receive(changeResponse);
-  assert.deepEqual(presets, [{ index: 0, changed: false }, { index: 0, changed: false }, { index: 4, changed: true }]);
+  assert.deepEqual(presets, [0, 0, 4]);
   monitor.receive(commandEcho);
   t.mock.timers.tick(249);
   await flush();
@@ -63,7 +63,7 @@ test('monitors confirmed changes, queries echoes and clears state offline', asyn
   await flush();
   assert.equal(writes.length, 2);
   monitor.receive(queryResponse);
-  assert.deepEqual(presets.at(-1), { index: 0, changed: true });
+  assert.equal(presets.at(-1), 0);
   report = diagnostic(0, 0, 0);
   t.mock.timers.tick(1750);
   await flush();

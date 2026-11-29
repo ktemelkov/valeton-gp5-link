@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=17">
   <title>GP5 Link | Preset Manager</title>
 </head>
 <body>
@@ -19,28 +19,25 @@
   <main>
     <p id="compatibility" class="notice warning" hidden></p>
     <section class="connection" aria-label="Bluetooth connection">
-      <div><span id="status" class="status">Disconnected</span><p id="device-info" hidden></p></div>
+      <span id="status" class="status">Disconnected</span>
       <div class="button-row"><button id="connect" class="primary">Connect</button><button id="disconnect" disabled hidden>Disconnect</button></div>
+      <div class="connection-details">
+        <p id="device-info" hidden></p>
+        <section class="preset-monitor" aria-label="Current preset">
+          <h2>Current preset</h2>
+          <p id="current-preset" role="status">Not connected.</p>
+        </section>
+      </div>
     </section>
     <p id="message" class="notice" role="status" aria-live="polite" hidden></p>
-    <section class="preset-monitor" aria-label="Current preset">
-      <div class="button-row preset-monitor-heading">
-        <h2>Current preset</h2>
-        <button id="enable-notifications" disabled>Enable notifications</button>
-      </div>
-      <p id="current-preset" role="status">Connect to monitor the current preset.</p>
-      <p id="notification-status" class="small">Notifications require permission.</p>
-      <p class="small">Notifications are best effort: Android may suspend Bluetooth when the screen is locked or the app is in the background.</p>
-    </section>
     <div class="toolbar">
       <div class="workspace-heading"><h1>Preset groups</h1><span id="group-count" class="badge">0 groups</span></div>
       <div class="button-row"><button id="reload" title="Reload groups and refresh GP-5 preset names" disabled>Reload</button><button id="save" class="primary" title="Save groups to device" disabled>Save</button></div>
     </div>
-    <p id="names-status" class="small" role="status" hidden></p>
     <section id="groups" class="groups" aria-label="Preset groups"><div class="empty"><p>Connect to load your preset groups.</p></div></section>
   </main>
   <footer><span id="offline-status" role="status">Offline cache pending</span></footer>
-  <script src="./preset-monitor.js"></script>
+  <script src="./preset-monitor.js?v=17"></script>
   <script>
     'use strict';
     const element = (id) => document.getElementById(id);
@@ -56,34 +53,7 @@
     let device = null, characteristic = null, configurationCharacteristic = null, busy = false, loaded = false, dirty = false;
     let groups = [], normalCount = 12, names = Array(100).fill('');
     let token = 0, pending = null, namePending = null, session = 0;
-    let presetMonitor = null, presetNamesValid = false, notificationRegistration = null;
-
-    function updateNotificationControls() {
-      const available = 'Notification' in window && 'serviceWorker' in navigator && window.isSecureContext;
-      const permission = available ? Notification.permission : 'unavailable';
-      element('enable-notifications').disabled = permission !== 'default' || !notificationRegistration;
-      element('notification-status').textContent = permission === 'granted' && notificationRegistration ? 'Preset notifications enabled.' :
-        permission === 'denied' ? 'Notifications blocked. Allow them in your browser or Android settings.' :
-        permission === 'unavailable' ? 'Notifications are unavailable in this browser.' :
-        notificationRegistration ? 'Enable notifications to receive preset changes.' : 'Setting up notifications...';
-    }
-    async function showPresetNotification(index) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const label = presetNamesValid ? presetLabel(index) : String(index);
-      try {
-        if (!notificationRegistration) throw new Error('Notification service is not ready.');
-        await notificationRegistration.showNotification('GP-5 preset changed', {
-          body: `Current preset: ${label}`, icon: './icon-192.png', tag: 'gp5-current-preset'
-        });
-      } catch (error) {
-        notify(`Preset notification failed: ${error.message}`, true);
-      }
-    }
-    element('enable-notifications').onclick = async () => {
-      try { await Notification.requestPermission(); updateNotificationControls(); }
-      catch (error) { notify(`Cannot enable notifications: ${error.message}`, true); }
-    };
-    updateNotificationControls();
+    let presetMonitor = null, presetNamesValid = false;
 
     function notify(text, error = false) {
       element('message').textContent = text;
@@ -108,7 +78,7 @@
     function markDirty() { dirty = true; updateControls(); }
     function presetLabel(index) { return names[index] ? `${index} - ${names[index]}` : String(index); }
     function showCurrentPreset(index) {
-      element('current-preset').textContent = `Current preset: ${presetNamesValid ? presetLabel(index) : index}`;
+      element('current-preset').textContent = presetNamesValid ? presetLabel(index) : String(index);
     }
     function render() {
       const root = element('groups');
@@ -274,7 +244,7 @@
         const packet = parseNamePacket(bytes);
         if (packet) {
           packet.names.forEach((name, offset) => { namePending.names[packet.first + offset] = name; namePending.received.add(packet.first + offset); });
-          element('names-status').textContent = `Fetching names: ${namePending.received.size} / 100`;
+          notify(`Fetching preset names: ${namePending.received.size} / 100`);
           if (namePending.received.size === 100) namePending.finish();
         } else if (bytes.length === 16 && bytes[5] === 1 && bytes[6] === 5 && bytes[7] === 1 && bytes[8] === 4 && bytes.at(-1) === 0xf7) {
           console.info(`GP-5 name-list end marker received: ${namePending.received.size} / 100 names collected.`);
@@ -285,9 +255,9 @@
       const currentSession = session;
       names = Array(100).fill('');
       presetNamesValid = false;
-      element('names-status').hidden = false;
-      element('names-status').textContent = 'Requesting preset names from the GP-5...';
+      notify('Requesting preset names from the GP-5...');
       render();
+      let nameError = null;
       try {
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => {
@@ -307,15 +277,14 @@
             await write(REQUEST_NAMES);
           })().catch((error) => { if (namePending === current) current.fail(error); });
         });
-        element('names-status').textContent = 'Preset names loaded / indexes 0-99.';
       } catch (error) {
-        if (session !== currentSession) return;
-        element('names-status').textContent = 'Names unavailable. Showing preset indexes 0-99 only.';
-        notify(`Preset names unavailable: ${error.message} Using indexes only.`, true);
+        if (session !== currentSession) return null;
+        nameError = `Preset names unavailable: ${error.message} Using indexes only.`;
       }
       if (presetMonitor?.ready && presetMonitor.index !== null && presetMonitor.queryPhase !== 'delay')
         showCurrentPreset(presetMonitor.index);
       render();
+      return nameError;
     }
     async function loadGroups() {
       const requestToken = nextToken();
@@ -327,15 +296,20 @@
       validateGroups(list);
       groups = list; loaded = true; dirty = false;
       render();
-      notify('Preset actions loaded from your controller.');
     }
     async function reloadFromDevice() {
       const currentSession = session;
+      let groupError = null;
+      notify('Loading preset actions...');
       // A missing/older management API must not prevent requesting GP-5 names.
       try { await loadGroups(); }
-      catch (error) { if (session === currentSession) notify(`Cannot load preset actions: ${error.message}`, true); }
+      catch (error) { groupError = `Cannot load preset actions: ${error.message}`; }
       if (session !== currentSession || !connected()) return;
-      await fetchNames();
+      const nameError = await fetchNames();
+      if (session !== currentSession) return;
+      const errors = [groupError, nameError].filter(Boolean);
+      if (errors.length) notify(errors.join(' '), true);
+      else notify('Preset actions and names loaded.');
     }
     async function operation(work) {
       if (busy) return;
@@ -353,7 +327,7 @@
       presetMonitor?.stop();
       presetMonitor = null;
       presetNamesValid = false;
-      element('current-preset').textContent = 'Disconnected. Connect to monitor the current preset.';
+      element('current-preset').textContent = 'Not connected.';
       characteristic?.removeEventListener('characteristicvaluechanged', handleMIDI);
       configurationCharacteristic?.removeEventListener('characteristicvaluechanged', handleConfiguration);
       characteristic = configurationCharacteristic = null; busy = false;
@@ -386,10 +360,7 @@
               canOperate: () => connected() && !busy,
               onStatus: text => { element('current-preset').textContent = text; },
               onUnavailable: () => { presetNamesValid = false; },
-              onPreset: (index, changed) => {
-                showCurrentPreset(index);
-                if (changed) void showPresetNotification(index);
-              }
+              onPreset: showCurrentPreset
             });
           } catch (error) {
             element('current-preset').textContent = `Preset monitoring unavailable: ${error.message}`;
@@ -438,13 +409,10 @@
     };
     window.addEventListener('appinstalled', () => { installPrompt = null; element('install').hidden = true; });
     if ('serviceWorker' in navigator && window.isSecureContext) {
-      navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((registration) => {
-        notificationRegistration = registration;
-        updateNotificationControls();
+      navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
         element('offline-status').textContent = 'Ready for offline use';
       }).catch((error) => {
         element('offline-status').textContent = 'Offline cache unavailable';
-        element('notification-status').textContent = 'Notifications unavailable: service worker setup failed.';
         notify(`Offline setup failed: ${error.message}`, true);
       });
     } else element('offline-status').textContent = 'Offline cache unavailable';

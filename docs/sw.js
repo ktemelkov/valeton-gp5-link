@@ -1,6 +1,7 @@
 const CACHE_PREFIX = 'gp5-link-serial-';
-const CACHE_NAME = `${CACHE_PREFIX}v14`;
-const APP_FILES = ['./', './index.html', './styles.css', './preset-monitor.js', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = `${CACHE_PREFIX}v17`;
+// Keep asset versions in sync with index.html to avoid stale files during updates.
+const APP_FILES = ['./', './index.html', './styles.css?v=17', './preset-monitor.js?v=17', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES)));

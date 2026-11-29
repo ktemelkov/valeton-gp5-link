@@ -163,9 +163,8 @@ class PresetMonitor {
       clearTimeout(this.queryTimer);
       this.queryPhase = null;
     }
-    const changed = this.index !== null && this.index !== message.index;
     this.index = message.index;
-    this.onPreset(message.index, changed);
+    this.onPreset(message.index);
   }
 }
 
