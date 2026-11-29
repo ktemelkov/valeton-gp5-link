@@ -1,0 +1,20 @@
+# OpenSCAD Project Rules
+- Always use `include <BOSL2/std.scad>` at the top of `.scad` files.
+- Use millimeters as the unit for all dimensions.
+- Prefer BOSL2 `cuboid()` with `rounding` or `chamfer` instead of `minkowski()`.
+- Include a 0.25 mm tolerance clearance for lids, snap-fits, and PCB cutouts.
+- Keep all dimensions as top-level parametric variables (e.g., `pcb_x`, `pcb_y`, `wall_thickness`).
+- Use descriptive names for all parameters to improve readability and maintainability.
+- Group related parameters together and use consistent naming conventions for better organization.
+- Document all parameters with comments to explain their purpose and usage.
+- Use modules and functions to encapsulate reusable logic and improve code organization.
+- Avoid hardcoding values; always use parameters for dimensions and other configurable settings.
+- Use consistent indentation and formatting to improve code readability.
+- Include comments to explain complex logic or design decisions.
+- Regularly review and refactor the code to maintain clarity and efficiency.
+- Test designs thoroughly to ensure they meet functional and dimensional requirements.
+- Keep a consistent file and folder structure for better project organization.
+- Use version control effectively to track changes and collaborate with others.
+- Regularly update documentation to reflect the current state of the project.
+- Review and follow best practices for OpenSCAD and BOSL2 to ensure high-quality designs.
+- Keep track of design iterations and changes to facilitate debugging and future improvements.
