@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'gp5-link-serial-';
-const CACHE_NAME = `${CACHE_PREFIX}v13`;
-const APP_FILES = ['./', './index.html', './styles.css', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = `${CACHE_PREFIX}v14`;
+const APP_FILES = ['./', './index.html', './styles.css', './preset-monitor.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES)));
